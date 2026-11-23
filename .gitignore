@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Python
 __pycache__/
 *.py[cod]
@@ -16,3 +17,8 @@ env/
 .idea/
 .DS_Store
 Thumbs.db
+=======
+.env
+.venv
+__pycache__
+>>>>>>> 7d948c27ee32346f6ead3f982f90845495b7b7ca
