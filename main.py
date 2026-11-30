@@ -1,3 +1,4 @@
+import os
 from datetime import datetime
 from typing import List, Optional
 
@@ -5,6 +6,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from psycopg2.extras import RealDictCursor
 from pydantic import BaseModel
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
 
 from database import get_db_connection
 
@@ -13,9 +16,11 @@ app = FastAPI(
     description="Backend for finding interest-based meetups and events",
 )
 
+origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -119,12 +124,7 @@ def set_event_tags(cursor, event_id: int, tags: List[str]):
             )
 
 
-# === ROOT & LOCATIONS ===
-
-@app.get("/")
-def read_root():
-    return {"message": "Skhodka API server is running!"}
-
+# === LOCATIONS ===
 
 @app.get("/locations")
 def get_all_locations():
@@ -512,3 +512,6 @@ def get_matching_events(user_id: int):
         raise HTTPException(status_code=500, detail=str(e))
     finally:
         conn.close()
+
+# Ensure that a request for "/" serves up "public/index.html"
+app.mount("/", StaticFiles(directory=Path("public"), html=True))
