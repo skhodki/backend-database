@@ -29,6 +29,12 @@ app.add_middleware(
 
 # === PYDANTIC SCHEMAS ===
 
+class UserRegister(BaseModel):
+    username: str
+    email: str
+    password: str
+
+
 class UserCreate(BaseModel):
     username: str
     email: str
@@ -175,6 +181,34 @@ def get_all_users():
             cursor.execute(query)
             return cursor.fetchall()
     except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        conn.close()
+
+
+@app.post("/user")
+def create_user(user: UserRegister):
+    """Create a new user with email and password."""
+    conn = get_db_connection()
+    if not conn:
+        raise HTTPException(status_code=500, detail="Database connection error")
+
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cursor:
+            cursor.execute(
+                """
+                INSERT INTO users (username, email, hash)
+                VALUES (%s, %s, %s)
+                RETURNING user_id;
+                """,
+                (user.username, user.email, user.password),
+            )
+            new_user_id = cursor.fetchone()["user_id"]
+
+            conn.commit()
+            return {"message": "User successfully created!", "user_id": new_user_id}
+    except Exception as e:
+        conn.rollback()
         raise HTTPException(status_code=500, detail=str(e))
     finally:
         conn.close()
