@@ -1,7 +1,3 @@
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
->>>>>>> 7db587da2f2ad3218c956468da65413ee30117d2
 # Python
 __pycache__/
 *.py[cod]
@@ -13,20 +9,6 @@ venv/
 env/
 
 # Environment variables (secrets)
-<<<<<<< HEAD
-.env
-
-# IDE / OS artifacts
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
-=======
-.env
-.venv
-__pycache__
->>>>>>> 7d948c27ee32346f6ead3f982f90845495b7b7ca
-=======
 .env
 
 # IDE / OS artifacts
@@ -42,4 +24,3 @@ Icon?
 ![iI]con[_a-zA-Z0-9-]
 Notes/
 .vite
->>>>>>> 7db587da2f2ad3218c956468da65413ee30117d2
