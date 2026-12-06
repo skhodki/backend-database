@@ -53,6 +53,17 @@ CREATE TABLE event_participants (
     PRIMARY KEY (event_id, user_id)
 );
 
+-- 3. Пользователи
+CREATE TABLE users (
+    user_id SERIAL PRIMARY KEY,
+    username VARCHAR(50) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    password_hash VARCHAR(255), -- <--- Добавили это поле
+    city VARCHAR(50),
+    bio TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- === TEST DATA (For frontend development) ===
 
 -- 1. Insert a test location

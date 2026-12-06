@@ -8,6 +8,7 @@ from psycopg2.extras import RealDictCursor
 from pydantic import BaseModel
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
+import hashlib
 
 from database import get_db_connection
 
@@ -26,6 +27,102 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# === NEW PYDANTIC SCHEMAS ===
+
+class UserRegister(BaseModel):
+    username: str
+    email: str
+    password: str
+    city: Optional[str] = None
+    bio: Optional[str] = None
+    tags: List[str] = []
+
+
+class UserLogin(BaseModel):
+    email: str
+    password: str
+
+
+# === PASSWORD HASHING HELPER ===
+
+def hash_password(password: str) -> str:
+    """Hash password using SHA-256."""
+    return hashlib.sha256(password.encode()).hexdigest()
+
+
+# === AUTH ENDPOINTS ===
+
+@app.post("/register")
+def register_user(user: UserRegister):
+    """Register a new user with hashed password and tags."""
+    conn = get_db_connection()
+    if not conn:
+        raise HTTPException(status_code=500, detail="Database connection error")
+
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cursor:
+            # Check if email already exists
+            cursor.execute("SELECT user_id FROM users WHERE email = %s;", (user.email,))
+            if cursor.fetchone():
+                raise HTTPException(status_code=400, detail="Email already registered")
+
+            hashed_pwd = hash_password(user.password)
+
+            cursor.execute(
+                """
+                INSERT INTO users (username, email, password_hash, city, bio)
+                VALUES (%s, %s, %s, %s, %s)
+                RETURNING user_id;
+                """,
+                (user.username, user.email, hashed_pwd, user.city, user.bio),
+            )
+            new_user_id = cursor.fetchone()["user_id"]
+
+            if user.tags:
+                set_user_tags(cursor, new_user_id, user.tags)
+
+            conn.commit()
+            return {"message": "User successfully registered!", "user_id": new_user_id}
+    except HTTPException:
+        conn.rollback()
+        raise
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        conn.close()
+
+
+@app.post("/login")
+def login_user(credentials: UserLogin):
+    """Authenticate user by email and password."""
+    conn = get_db_connection()
+    if not conn:
+        raise HTTPException(status_code=500, detail="Database connection error")
+
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cursor:
+            cursor.execute(
+                "SELECT user_id, username, email, password_hash FROM users WHERE email = %s;",
+                (credentials.email,),
+            )
+            user = cursor.fetchone()
+
+            if not user or user["password_hash"] != hash_password(credentials.password):
+                raise HTTPException(status_code=401, detail="Invalid email or password")
+
+            return {
+                "message": "Login successful!",
+                "user_id": user["user_id"],
+                "username": user["username"],
+                "email": user["email"]
+            }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        conn.close()
 
 # === PYDANTIC SCHEMAS ===
 
